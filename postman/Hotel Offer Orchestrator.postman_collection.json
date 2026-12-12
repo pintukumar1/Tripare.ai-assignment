@@ -1,0 +1,104 @@
+{
+  "info": {
+    "name": "Hotel Offer Orchestrator",
+    "description": "Check hotel offer comparison, Redis price filtering, mock suppliers, and health.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000"
+    }
+  ],
+  "item": [
+    {
+      "name": "Hotels - Delhi best offers",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/hotels?city=delhi"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('returns the deduplicated Delhi offers', function () {",
+              "  pm.response.to.have.status(200);",
+              "  const hotels = pm.response.json();",
+              "  pm.expect(hotels).to.have.length(4);",
+              "  pm.expect(hotels.find((hotel) => hotel.name === 'Holtin')).to.include({ price: 5340, supplier: 'Supplier B' });",
+              "  pm.expect(hotels.find((hotel) => hotel.name === 'Radison')).to.include({ price: 5900, supplier: 'Supplier A' });",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Hotels - Delhi price range",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/hotels?city=delhi&minPrice=5000&maxPrice=6000"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('filters using the requested price range', function () {",
+              "  pm.response.to.have.status(200);",
+              "  const hotels = pm.response.json();",
+              "  pm.expect(hotels.length).to.be.above(0);",
+              "  pm.expect(hotels.every((hotel) => hotel.price >= 5000 && hotel.price <= 6000)).to.equal(true);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Hotels - city with no results",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/hotels?city=rome"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('returns an empty list for a city without fixtures', function () {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(pm.response.json()).to.eql([]);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Supplier A - Delhi fixtures",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/supplierA/hotels?city=delhi"
+      }
+    },
+    {
+      "name": "Supplier B - Delhi fixtures",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/supplierB/hotels?city=delhi"
+      }
+    },
+    {
+      "name": "Health - supplier status",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/health"
+      }
+    }
+  ]
+}
